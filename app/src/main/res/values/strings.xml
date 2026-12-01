@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Agenda</string>
+    <string name="header_agenda">Agenda</string>
+    <string name="header_lawyer_name">Msc. Leticia Blanco Borroto</string>
+    <string name="auth_subtitle">Agenda jurídica profesional con respaldo local y sincronización en la nube</string>
+    <string name="sign_in_google">Continuar con Google</string>
+    <string name="sign_out">Cerrar sesión</string>
+    <string name="sync_now">Sincronizar ahora</string>
+    <string name="search_hint">Buscar por palabra clave, expediente, materia o cliente...</string>
+    <string name="new_entry">Nuevo registro</string>
+    <string name="category_work">Eventos de Trabajo</string>
+    <string name="category_personal">Eventos personales</string>
+    <string name="notif_channel_hearings_name">Audiencias y Plazos Judiciales</string>
+    <string name="notif_channel_hearings_desc">Alertas prioritarias para actos judiciales, audiencias y vencimientos legales</string>
+    <string name="notif_channel_tasks_name">Recordatorios de Agenda</string>
+    <string name="notif_channel_tasks_desc">Recordatorios automáticos de tareas pendientes y eventos personales</string>
+    <string name="widget_description">Muestra tus próximas audiencias, plazos legales, eventos de trabajo y personales con diseño y transparencia personalizables.</string>
+</resources>

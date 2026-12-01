@@ -1,0 +1,6 @@
+{
+  "name": "Agenda",
+  "description": "Agenda jurídica profesional con calendario interactivo, gestión de tareas, audiencias, plazos legales, recordatorios y sincronización con Google.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

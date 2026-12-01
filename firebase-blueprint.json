@@ -1,0 +1,104 @@
+{
+  "entities": {
+    "AgendaEntry": {
+      "title": "AgendaEntry",
+      "description": "An agenda task, case file milestone, legal deadline, or court hearing belonging to a user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "title": {
+          "type": "string",
+          "description": "Short title of the task, hearing, or deadline."
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed notes or legal context."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["TRABAJO", "PERSONAL"],
+          "description": "High-level category separating work and personal events."
+        },
+        "entryType": {
+          "type": "string",
+          "enum": ["TAREA", "EXPEDIENTE", "PLAZO_LEGAL", "AUDIENCIA", "REUNION"],
+          "description": "Type of legal/personal entry represented with minimalist iconography."
+        },
+        "caseNumber": {
+          "type": "string",
+          "description": "Optional court case file identifier (expediente, e.g. 134/26)."
+        },
+        "legalSubject": {
+          "type": "string",
+          "description": "Optional legal subject matter (Materia)."
+        },
+        "courtOrLocation": {
+          "type": "string",
+          "description": "Optional court room, office, or event location."
+        },
+        "clientName": {
+          "type": "string",
+          "description": "Optional client full name."
+        },
+        "clientPhone": {
+          "type": "string",
+          "description": "Optional client phone number."
+        },
+        "dateEpochDay": {
+          "type": "integer",
+          "description": "LocalDate epoch day for the scheduled date."
+        },
+        "timeMinutes": {
+          "type": "integer",
+          "description": "Minutes from midnight (0-1439) or -1 for all-day."
+        },
+        "reminderMinutesBefore": {
+          "type": "integer",
+          "description": "Minutes before scheduled time to trigger notification, or -1 for no alert."
+        },
+        "completed": {
+          "type": "boolean",
+          "description": "Whether the task or event has been completed."
+        },
+        "urgent": {
+          "type": "boolean",
+          "description": "Highlights critical hearings or legal deadlines."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of creation (must be FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last modification (must be FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "title",
+        "category",
+        "entryType",
+        "dateEpochDay",
+        "timeMinutes",
+        "reminderMinutesBefore",
+        "completed",
+        "urgent",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/entries/{entryId}": {
+      "schema": {
+        "$ref": "#/entities/AgendaEntry"
+      },
+      "description": "User-scoped collection of legal and personal agenda entries synchronized with Google Sign-In."
+    }
+  }
+}

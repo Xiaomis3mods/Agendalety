@@ -1,0 +1,102 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidAgendaEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId.size() >= 1 &&
+             data.userId.size() <= 128 &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 160 &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1200)) &&
+             data.category in ['TRABAJO', 'PERSONAL'] &&
+             data.entryType in ['TAREA', 'EXPEDIENTE', 'PLAZO_LEGAL', 'AUDIENCIA', 'REUNION'] &&
+             (!('caseNumber' in data) || (data.caseNumber is string && data.caseNumber.size() <= 80)) &&
+             (!('legalSubject' in data) || (data.legalSubject is string && data.legalSubject.size() <= 120)) &&
+             (!('courtOrLocation' in data) || (data.courtOrLocation is string && data.courtOrLocation.size() <= 160)) &&
+             (!('clientName' in data) || (data.clientName is string && data.clientName.size() <= 160)) &&
+             (!('clientPhone' in data) || (data.clientPhone is string && data.clientPhone.size() <= 40)) &&
+             data.dateEpochDay is int &&
+             data.dateEpochDay >= -365000 &&
+             data.dateEpochDay <= 365000 &&
+             data.timeMinutes is int &&
+             data.timeMinutes >= -1 &&
+             data.timeMinutes <= 1439 &&
+             data.reminderMinutesBefore is int &&
+             data.reminderMinutesBefore >= -1 &&
+             data.reminderMinutesBefore <= 43200 &&
+             data.completed is bool &&
+             data.urgent is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/entries/{entryId} {
+      allow get: if isOwner(userId) && isValidId(entryId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'category', 'entryType',
+                         'dateEpochDay', 'timeMinutes', 'reminderMinutesBefore',
+                         'completed', 'urgent', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'description', 'category', 'entryType',
+                         'caseNumber', 'legalSubject', 'courtOrLocation',
+                         'clientName', 'clientPhone', 'dateEpochDay', 'timeMinutes',
+                         'reminderMinutesBefore', 'completed', 'urgent', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAgendaEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(entryId) &&
+                       isValidAgendaEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'description', 'category', 'entryType',
+                           'caseNumber', 'legalSubject', 'courtOrLocation',
+                           'clientName', 'clientPhone', 'dateEpochDay', 'timeMinutes',
+                           'reminderMinutesBefore', 'completed', 'urgent', 'updatedAt'
+                         ])
+                       );
+
+      allow delete: if isOwner(userId) && isValidId(entryId);
+    }
+  }
+}
