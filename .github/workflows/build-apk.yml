@@ -39,6 +39,37 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
+      - name: Evaluar modo de compilación y firma
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_BUILD_TYPE: ${{ inputs.build_type }}
+          KEYSTORE_VAL: ${{ secrets.KEYSTORE_BASE64 }}
+          STORE_PASS_VAL: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASS_VAL: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_VAL" ] && [ -n "$STORE_PASS_VAL" ] && [ -n "$KEY_PASS_VAL" ]; then
+            HAS_SIGNING=true
+          else
+            HAS_SIGNING=false
+          fi
+
+          if [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "$INPUT_BUILD_TYPE" = "debug" ] || [ "$INPUT_BUILD_TYPE" = "both" ]; then
+            echo "BUILD_DEBUG=true" >> "$GITHUB_ENV"
+          else
+            echo "BUILD_DEBUG=false" >> "$GITHUB_ENV"
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] && [ "$INPUT_BUILD_TYPE" = "release" ] && [ "$HAS_SIGNING" = "false" ]; then
+            echo "Error: Faltan los secretos KEYSTORE_BASE64, STORE_PASSWORD y KEY_PASSWORD en GitHub Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+          if [ "$HAS_SIGNING" = "true" ] && { [ "$EVENT_NAME" != "workflow_dispatch" ] || [ "$INPUT_BUILD_TYPE" = "release" ] || [ "$INPUT_BUILD_TYPE" = "both" ]; }; then
+            echo "BUILD_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            echo "BUILD_RELEASE=false" >> "$GITHUB_ENV"
+          fi
+
       - name: Configurar JDK 21
         uses: actions/setup-java@v4
         with:
@@ -47,9 +78,11 @@ jobs:
 
       - name: Configurar Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Aceptar licencias de Android SDK
-        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36.1
+            build-tools;36.0.0
 
       - name: Configurar Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
@@ -57,7 +90,7 @@ jobs:
           gradle-version: '9.3.1'
 
       - name: Restaurar debug.keystore para firma Firebase
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_type == 'debug' || inputs.build_type == 'both' }}
+        if: env.BUILD_DEBUG == 'true'
         run: |
           if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
             tr -d '\r\n' < debug.keystore.base64 | base64 --decode > debug.keystore
@@ -67,11 +100,11 @@ jobs:
         run: gradle :app:testDebugUnitTest --tests "com.example.ExampleUnitTest" --no-daemon
 
       - name: Compilar APK Debug
-        if: ${{ github.event_name != 'workflow_dispatch' || inputs.build_type == 'debug' || inputs.build_type == 'both' }}
+        if: env.BUILD_DEBUG == 'true'
         run: gradle :app:assembleDebug --no-daemon
 
       - name: Subir APK Debug como artefacto
-        if: ${{ success() && (github.event_name != 'workflow_dispatch' || inputs.build_type == 'debug' || inputs.build_type == 'both') }}
+        if: success() && env.BUILD_DEBUG == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Agenda-debug-apk
@@ -79,20 +112,14 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Verificar secretos de firma Release
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.build_type == 'release' && (secrets.KEYSTORE_BASE64 == '' || secrets.STORE_PASSWORD == '' || secrets.KEY_PASSWORD == '') }}
-        run: |
-          echo "Faltan los secretos KEYSTORE_BASE64, STORE_PASSWORD y KEY_PASSWORD en GitHub Settings -> Secrets and variables -> Actions."
-          exit 1
-
       - name: Preparar keystore Release
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' && (github.event_name != 'workflow_dispatch' || inputs.build_type == 'release' || inputs.build_type == 'both') }}
+        if: env.BUILD_RELEASE == 'true'
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
         run: echo "$KEYSTORE_BASE64" | tr -d '\r\n' | base64 --decode > my-upload-key.jks
 
       - name: Compilar APK Release
-        if: ${{ secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' && (github.event_name != 'workflow_dispatch' || inputs.build_type == 'release' || inputs.build_type == 'both') }}
+        if: env.BUILD_RELEASE == 'true'
         env:
           KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
@@ -100,7 +127,7 @@ jobs:
         run: gradle :app:assembleRelease --no-daemon
 
       - name: Subir APK Release como artefacto
-        if: ${{ success() && secrets.KEYSTORE_BASE64 != '' && secrets.STORE_PASSWORD != '' && secrets.KEY_PASSWORD != '' && (github.event_name != 'workflow_dispatch' || inputs.build_type == 'release' || inputs.build_type == 'both') }}
+        if: success() && env.BUILD_RELEASE == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: Agenda-release-apk
@@ -109,7 +136,7 @@ jobs:
           retention-days: 30
 
       - name: Publicar APK en GitHub Releases (tags v*)
-        if: ${{ success() && startsWith(github.ref, 'refs/tags/v') }}
+        if: success() && startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: |
