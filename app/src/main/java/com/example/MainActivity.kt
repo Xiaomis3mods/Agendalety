@@ -117,6 +117,15 @@ fun AgendaAppRoot(
                     guestId = "local-device",
                     accountId = accountId
                 )
+                val databaseId = context.getString(R.string.firestore_database_id)
+                val repository = AgendaRepository(
+                    db = FirebaseFirestore.getInstance(databaseId),
+                    dao = agendaDao,
+                    appContext = context.applicationContext
+                )
+                // Push claimed guest entries immediately, even if the live listener
+                // received its first cloud snapshot before the Room migration finished.
+                repository.syncPendingToCloud(accountId)
             }
             AgendaWidgetProvider.notifyAllWidgets(context.applicationContext)
         }
