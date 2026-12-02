@@ -105,7 +105,19 @@ fun AgendaAppRoot(
         val currentUser by Firebase.auth.authStateFlow()
             .collectAsStateWithLifecycle(initialValue = Firebase.auth.currentUser)
 
+        val agendaDao = androidx.compose.runtime.remember(context) {
+            AgendaDatabase.getInstance(context.applicationContext).agendaDao()
+        }
+
         LaunchedEffect(currentUser?.uid) {
+            val accountId = currentUser?.uid
+            if (accountId != null) {
+                // Claim guest entries on the first successful Google sign-in.
+                agendaDao.transferGuestEntriesToAccount(
+                    guestId = "local-device",
+                    accountId = accountId
+                )
+            }
             AgendaWidgetProvider.notifyAllWidgets(context.applicationContext)
         }
 
