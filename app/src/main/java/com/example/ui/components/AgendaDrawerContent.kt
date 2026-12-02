@@ -122,7 +122,11 @@ fun AgendaDrawerContent(
     var infoDialogTitle by remember { mutableStateOf<String?>(null) }
 
     ModalDrawerSheet(
-        modifier = Modifier.width(310.dp),
+        // Adapt the drawer to narrow phones while keeping a comfortable maximum
+        // width on tablets and large-screen devices.
+        modifier = Modifier
+            .fillMaxWidth(0.88f)
+            .widthIn(max = 360.dp),
         drawerContainerColor = MaterialTheme.colorScheme.surface
     ) {
         Column(
