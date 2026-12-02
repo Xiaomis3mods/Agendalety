@@ -272,6 +272,9 @@ fun QuickEntrySheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                // Keep the sheet above Android's navigation bar and keyboard.
+                .imePadding()
+                .navigationBarsPadding()
                 .background(Color.Black.copy(alpha = 0.45f)),
             contentAlignment = Alignment.BottomCenter
         ) {
@@ -279,8 +282,7 @@ fun QuickEntrySheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .widthIn(max = 620.dp)
-                    .heightIn(max = 760.dp)
-                    .imePadding(),
+                    .heightIn(max = 760.dp),
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -291,8 +293,7 @@ fun QuickEntrySheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 18.dp),
+                        .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 34.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     // Header: "Agregar Evento" + X close icon
