@@ -107,6 +107,9 @@ interface AgendaDao {
     @Query("SELECT * FROM agenda_entries WHERE id = :id LIMIT 1")
     suspend fun getById(id: String): AgendaEntryEntity?
 
+    @Query("UPDATE agenda_entries SET userId = :accountId, pendingSync = 1, deletedLocally = 0 WHERE userId = :guestId")
+    suspend fun transferGuestEntriesToAccount(guestId: String, accountId: String): Int
+
     @Query("SELECT * FROM agenda_entries WHERE userId = :userId AND pendingSync = 1")
     suspend fun getPendingSyncForUser(userId: String): List<AgendaEntryEntity>
 
