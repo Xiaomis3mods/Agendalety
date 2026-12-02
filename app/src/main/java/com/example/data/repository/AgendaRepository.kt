@@ -52,6 +52,10 @@ class AgendaRepository(
         }
 
     fun observeCloudSync(userId: String): Flow<CloudSyncStatus> = flow {
+        if (auth.currentUser == null) {
+            emit(CloudSyncStatus.Error("Modo local: inicia sesión con Google si deseas sincronizar."))
+            return@flow
+        }
         val uid = requireUserId()
         check(uid == userId) { "La sesión de Google cambió." }
         emit(CloudSyncStatus.Syncing)
@@ -173,6 +177,11 @@ class AgendaRepository(
         ReminderScheduler.scheduleForEntry(appContext, sanitized, notificationsEnabled)
         AgendaWidgetProvider.notifyAllWidgets(appContext)
 
+        if (auth.currentUser == null) {
+            dao.upsert(localEntity.copy(pendingSync = false))
+            return Result.success(sanitized.copy(pendingSync = false))
+        }
+
         val remoteResult = upsertRemoteOnly(sanitized.userId, sanitized)
         return if (remoteResult.isSuccess) {
             dao.upsert(localEntity.copy(pendingSync = false))
@@ -197,6 +206,11 @@ class AgendaRepository(
         dao.upsert(entity)
         ReminderScheduler.scheduleForEntry(appContext, updated, notificationsEnabled)
         AgendaWidgetProvider.notifyAllWidgets(appContext)
+
+        if (auth.currentUser == null) {
+            dao.upsert(entity.copy(pendingSync = false))
+            return Result.success(Unit)
+        }
 
         val docPath = "users/${entry.userId}/entries/${entry.id}"
         return try {
@@ -227,6 +241,11 @@ class AgendaRepository(
     suspend fun deleteEntry(entry: AgendaEntry): Result<Unit> {
         ReminderScheduler.cancelForEntry(appContext, entry.id)
         val localExisting = dao.getById(entry.id)
+        if (auth.currentUser == null) {
+            dao.hardDeleteById(entry.id)
+            AgendaWidgetProvider.notifyAllWidgets(appContext)
+            return Result.success(Unit)
+        }
         if (localExisting != null) {
             dao.upsert(localExisting.copy(deletedLocally = true, pendingSync = true))
         }
