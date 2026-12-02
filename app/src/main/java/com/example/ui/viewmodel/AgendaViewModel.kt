@@ -297,7 +297,11 @@ class AgendaViewModel(
                 _selectedDate.value = date
                 _visibleMonth.value = date
                 _uiMessages.tryEmit(
-                    if (existingId == null) "Guardado y sincronizado con Google" else "Actualizado y sincronizado"
+                    if (currentUserId == LOCAL_USER_ID) {
+                        if (existingId == null) "Guardado en este dispositivo" else "Actualizado en este dispositivo"
+                    } else {
+                        if (existingId == null) "Guardado y sincronizado con Google" else "Actualizado y sincronizado"
+                    }
                 )
             } else {
                 _selectedDate.value = date
@@ -344,6 +348,7 @@ class AgendaViewModel(
     }
 
     private companion object {
+        const val LOCAL_USER_ID = "local-device"
         const val TAG = "AgendaViewModel"
         const val STOP_TIMEOUT_MILLIS = 5000L
     }
