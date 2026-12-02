@@ -110,42 +110,37 @@ fun AgendaAppRoot(
         }
 
         val user = currentUser
-        if (user == null) {
-            AuthScreen(
-                onAuthSuccess = { /* authStateFlow updates automatically */ }
-            )
-        } else {
-            key(user.uid) {
-                val agendaViewModel: AgendaViewModel = viewModel(
-                    key = user.uid,
-                    factory = viewModelFactory {
-                        initializer {
-                            val app = checkNotNull(this[APPLICATION_KEY])
-                            val databaseId = app.getString(R.string.firestore_database_id)
-                            val firestore = FirebaseFirestore.getInstance(databaseId)
-                            val dao = AgendaDatabase.getInstance(app).agendaDao()
-                            val prefsRepo = UserPreferencesRepository(app)
-                            val repository = AgendaRepository(
-                                db = firestore,
-                                dao = dao,
-                                appContext = app.applicationContext
-                            )
-                            AgendaViewModel(
-                                repository = repository,
-                                prefsRepository = prefsRepo,
-                                currentUserId = user.uid
-                            )
-                        }
+        val effectiveUserId = user?.uid ?: "local-device"
+        key(effectiveUserId) {
+            val agendaViewModel: AgendaViewModel = viewModel(
+                key = effectiveUserId,
+                factory = viewModelFactory {
+                    initializer {
+                        val app = checkNotNull(this[APPLICATION_KEY])
+                        val databaseId = app.getString(R.string.firestore_database_id)
+                        val firestore = FirebaseFirestore.getInstance(databaseId)
+                        val dao = AgendaDatabase.getInstance(app).agendaDao()
+                        val prefsRepo = UserPreferencesRepository(app)
+                        val repository = AgendaRepository(
+                            db = firestore,
+                            dao = dao,
+                            appContext = app.applicationContext
+                        )
+                        AgendaViewModel(
+                            repository = repository,
+                            prefsRepository = prefsRepo,
+                            currentUserId = effectiveUserId
+                        )
                     }
-                )
-                AgendaHomeScreen(
-                    currentUser = user,
-                    agendaViewModel = agendaViewModel,
-                    themeViewModel = themeViewModel,
-                    widgetLaunchAction = widgetLaunchAction,
-                    onWidgetActionConsumed = onWidgetActionConsumed
-                )
-            }
+                }
+            )
+            AgendaHomeScreen(
+                currentUser = user,
+                agendaViewModel = agendaViewModel,
+                themeViewModel = themeViewModel,
+                widgetLaunchAction = widgetLaunchAction,
+                onWidgetActionConsumed = onWidgetActionConsumed
+            )
         }
     }
 }
