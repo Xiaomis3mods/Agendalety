@@ -32,6 +32,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -273,8 +276,8 @@ fun QuickEntrySheet(
             modifier = Modifier
                 .fillMaxSize()
                 // Keep the sheet above Android's navigation bar and keyboard.
+                .windowInsetsPadding(WindowInsets.safeDrawing)
                 .imePadding()
-                .navigationBarsPadding()
                 .background(Color.Black.copy(alpha = 0.45f)),
             contentAlignment = Alignment.BottomCenter
         ) {
@@ -292,10 +295,17 @@ fun QuickEntrySheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 34.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .heightIn(max = 760.dp)
                 ) {
+                    // The form content scrolls independently; actions stay pinned.
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f, fill = false)
+                            .verticalScroll(rememberScrollState())
+                            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                     // Header: "Agregar Evento" + X close icon
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -702,11 +712,13 @@ fun QuickEntrySheet(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(4.dp))
+                    }
 
                     // Bottom Pill Buttons: Cancelar & Guardar
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Surface(
@@ -777,7 +789,7 @@ fun QuickEntrySheet(
         }
     }
 
-    if (showDatePicker) {
+    if (showDatePicker) { {
         val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             set(Calendar.YEAR, selectedDate.year)
             set(Calendar.MONTH, selectedDate.month - 1)
