@@ -789,7 +789,7 @@ fun QuickEntrySheet(
         }
     }
 
-    if (showDatePicker) { {
+    if (showDatePicker) {
         val utcCal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
             set(Calendar.YEAR, selectedDate.year)
             set(Calendar.MONTH, selectedDate.month - 1)
